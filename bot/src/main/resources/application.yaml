@@ -2,12 +2,17 @@ server:
   port: 8080
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: bot
+  profiles:
+    active: dev
 
 app:
   telegram:
     url: https://api.telegram.org/bot
-    token: ${TELEGRAM_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    token: ${TELEGRAM_TOKEN}
     update-listener-sleep: 1s
     debug: false
+
