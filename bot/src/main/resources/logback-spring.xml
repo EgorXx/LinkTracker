@@ -10,6 +10,14 @@
         <root level="INFO">
             <appender-ref ref="CONSOLE"/>
         </root>
+        <logger name="backend.academy.linktracker.bot" level="DEBUG"/>
+        <logger name="org.springframework" level="WARN"/>
+    </springProfile>
+
+    <springProfile name="test">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+        </root>
         <logger name="backend.academy.linktracker.bot" level="INFO"/>
         <logger name="org.springframework" level="WARN"/>
     </springProfile>

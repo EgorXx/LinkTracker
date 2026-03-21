@@ -1,45 +1,33 @@
 package backend.academy.linktracker.bot;
 
-import backend.academy.linktracker.bot.handler.CommandHandler;
+import backend.academy.linktracker.bot.entity.MessageKey;
 import backend.academy.linktracker.bot.handler.DispatcherHandler;
-import backend.academy.linktracker.bot.handler.impl.HelpCommandProcessor;
-import backend.academy.linktracker.bot.handler.impl.StartCommandProcessor;
-import backend.academy.linktracker.bot.service.UserService;
+import backend.academy.linktracker.bot.service.MessageService;
 import backend.academy.linktracker.bot.telegram.TelegramSender;
-import backend.academy.linktracker.bot.util.MessageUtil;
+import backend.academy.linktracker.bot.telegram.properties.BotConfig;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.utility.BotUtils;
-import java.util.List;
 import org.assertj.core.api.WithAssertions;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
 import org.mockito.Mockito;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-@ExtendWith(MockitoExtension.class)
+@SpringBootTest
 class TelegramBotProcessCommandTest implements WithAssertions {
 
-    @Mock
+    @MockitoBean
     private TelegramSender telegramSender;
 
-    @Mock
-    private UserService userService;
-
+    @Autowired
     private DispatcherHandler dispatcherHandler;
 
-    private CommandHandler commandHandler;
+    @Autowired
+    private MessageService messageService;
 
-    @BeforeEach
-    void init() {
-        StartCommandProcessor startCommandProcessor = new StartCommandProcessor(telegramSender, userService);
-        HelpCommandProcessor helpCommandProcessor = new HelpCommandProcessor(telegramSender);
-
-        commandHandler = new CommandHandler(telegramSender, List.of(startCommandProcessor, helpCommandProcessor));
-
-        dispatcherHandler = new DispatcherHandler(commandHandler, telegramSender);
-    }
+    @Autowired
+    private BotConfig botConfig;
 
     @Test
     public void sholudHandleStartCommand() {
@@ -48,7 +36,8 @@ class TelegramBotProcessCommandTest implements WithAssertions {
 
         dispatcherHandler.handleUpdate(startCommandUpdate);
 
-        Mockito.verify(telegramSender, Mockito.times(1)).sendMessage(chatId, MessageUtil.getMessageStartCommand());
+        Mockito.verify(telegramSender, Mockito.times(1))
+                .sendMessage(chatId, messageService.get(MessageKey.COMMAND_START));
     }
 
     @Test
@@ -58,7 +47,7 @@ class TelegramBotProcessCommandTest implements WithAssertions {
 
         dispatcherHandler.handleUpdate(helpCommandUpdate);
 
-        Mockito.verify(telegramSender, Mockito.times(1)).sendMessage(chatId, MessageUtil.getMessageHelpCommand());
+        Mockito.verify(telegramSender, Mockito.times(1)).sendMessage(chatId, messageService.buildHelpMessage());
     }
 
     @Test
@@ -68,7 +57,8 @@ class TelegramBotProcessCommandTest implements WithAssertions {
 
         dispatcherHandler.handleUpdate(unknownCommandMessage);
 
-        Mockito.verify(telegramSender, Mockito.times(1)).sendMessage(chatId, MessageUtil.getMessageUnknownCommand());
+        Mockito.verify(telegramSender, Mockito.times(1))
+                .sendMessage(chatId, messageService.get(MessageKey.COMMAND_UNKNOWN));
     }
 
     private Update createFakeUpdate(String command, Long chatId) {

@@ -11,7 +11,7 @@ LinkTracker – Telegram-бот, который отслеживает изме�
 
 1. Необходимо получить TELEGRAM_TOKEN (с помощью @BotFather)
 2. В корне проекта нужно создать фалй - ".env". В который нужно вставить TELEGRAM_TOKEN в формате:
-   TELEGRAM_TOKEN=ваш_токен
-3. Запустить класс BotApplication в модуле /bot
+   TELEGRAM_TOKEN=ваш_токен. Так же необходимо добавить GITHUB_TOKEN и STACKOVERFLOW_KEY
+3. Запустить класс BotApplication в модуле /bot и ScrapperApplication в модуле /scrapper
 4. Бот работает и отвечает на достпуные команды
 

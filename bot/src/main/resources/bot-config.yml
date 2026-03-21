@@ -1,0 +1,18 @@
+bot:
+  commands:
+    - name: "/start"
+      description: "начать работу"
+    - name: "/help"
+      description: "помощь"
+    - name: "/track"
+      description: "Добавить ссылку для отслеживания"
+    - name: "/untrack"
+      description: "Удалить ссылку из отслеживания"
+    - name: "/cancel"
+      description: "Прервать текущую команду"
+    - name: "/list"
+      description: "Получить список всех отслеживаемых ссылок"
+  allowed-link-patterns:
+    - "https://github\\.com/[\\w-]+/[\\w-]+"
+    - "https://stackoverflow\\.com/questions/\\d+/.+"
+

@@ -1,0 +1,17 @@
+app:
+  stackoverflow:
+    key: test-key
+    access-token: test-token
+    baseApiUrl: ${wiremock.stackoverflow.url}
+    domain: stackoverflow.com
+  github:
+    token: test-token
+    api-version: 2022-11-28
+    baseApiUrl: ${wiremock.github.url}
+    domain: github.com
+  bot:
+    baseApiUrl: ${wiremock.bot.url}
+  scheduler:
+    fixed-delay:
+      in:
+        milliseconds: 30000

@@ -2,12 +2,27 @@ server:
   port: 8081
 
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: scrapper
+  profiles:
+    active: dev
 
 app:
   stackoverflow:
-    key: ${STACKOVERFLOW_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    key: ${STACKOVERFLOW_KEY}
     access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    baseApiUrl: https://api.stackexchange.com/2.3
+    domain: stackoverflow.com
   github:
-    token: ${GITHUB_TOKEN} # Use env variable. DO NOT KEEP TOKEN HERE
+    token: ${GITHUB_TOKEN}
+    api-version: 2022-11-28
+    baseApiUrl: https://api.github.com
+    domain: github.com
+  bot:
+    baseApiUrl: http://localhost:8080
+  scheduler:
+    fixed-delay:
+      in:
+        milliseconds: 30000

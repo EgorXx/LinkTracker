@@ -1,26 +1,22 @@
 package backend.academy.linktracker.bot.handler;
 
-import backend.academy.linktracker.bot.telegram.TelegramSender;
+import backend.academy.linktracker.bot.entity.LogKey;
+import backend.academy.linktracker.bot.handler.command.CommandHandler;
 import backend.academy.linktracker.bot.telegram.util.TelegramBotUtil;
-import backend.academy.linktracker.bot.util.MessageUtil;
 import com.pengrad.telegrambot.model.Message;
 import com.pengrad.telegrambot.model.Update;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class DispatcherHandler {
     private final CommandHandler commandHandler;
-    private final TelegramSender telegramSender;
-
-    public DispatcherHandler(CommandHandler commandHandler, TelegramSender telegramSender) {
-        this.commandHandler = commandHandler;
-        this.telegramSender = telegramSender;
-    }
+    private final MessageHandler messageHandler;
 
     public void handleUpdate(Update update) {
-        Long userId = TelegramBotUtil.getUserId(update);
         Long chatId = TelegramBotUtil.getChatId(update);
 
         if (update.message() != null) {
@@ -28,21 +24,20 @@ public class DispatcherHandler {
 
             if (isCommand(message)) {
                 log.atDebug()
-                        .setMessage("Пришла команда от пользователя")
-                        .addKeyValue("команда", message.text())
-                        .addKeyValue("пользователь", userId)
+                        .setMessage("Пришла команда от пользователя,")
+                        .addKeyValue(LogKey.COMMAND, message.text())
+                        .addKeyValue(LogKey.CHAT_ID, chatId)
                         .log();
 
                 commandHandler.handle(message);
             } else {
-                // Просто заглушка, так как других типов кроме команд пока нет
                 log.atDebug()
-                        .setMessage("Пришла неизвестная команда")
-                        .addKeyValue("комнда", message.text())
-                        .addKeyValue("пользователь", userId)
+                        .setMessage("Пришло обычное сообщение")
+                        .addKeyValue(LogKey.MESSAGE, message.text())
+                        .addKeyValue(LogKey.CHAT_ID, chatId)
                         .log();
 
-                telegramSender.sendMessage(chatId, MessageUtil.getMessageUnknownCommand());
+                messageHandler.handle(message);
             }
         }
     }
@@ -50,7 +45,7 @@ public class DispatcherHandler {
     private boolean isCommand(Message message) {
         String text = message.text();
 
-        if (text.isBlank()) {
+        if (text == null || text.isBlank()) {
             return false;
         }
 
