@@ -1,7 +1,6 @@
 package backend.academy.linktracker.scrapper.integration.github.service;
 
 import backend.academy.linktracker.scrapper.entity.Link;
-import backend.academy.linktracker.scrapper.entity.LogKey;
 import backend.academy.linktracker.scrapper.event.LinksUpdateEvent;
 import backend.academy.linktracker.scrapper.event.TimeToCheckUpdateEvent;
 import backend.academy.linktracker.scrapper.integration.github.client.GitHubHttpClient;
@@ -12,7 +11,8 @@ import backend.academy.linktracker.scrapper.integration.github.entity.GitHubResp
 import backend.academy.linktracker.scrapper.integration.github.exception.GitHubException;
 import backend.academy.linktracker.scrapper.integration.github.properties.GithubProperties;
 import backend.academy.linktracker.scrapper.integration.github.util.UrlParser;
-import backend.academy.linktracker.scrapper.repository.LinkRepository;
+import backend.academy.linktracker.scrapper.logging.LogKey;
+import backend.academy.linktracker.scrapper.service.LinkService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,13 +33,13 @@ public class GitHubService {
     private final GitHubHttpClient gitHubHttpClient;
     private final GithubProperties properties;
     private final ObjectMapper mapper;
-    private final LinkRepository linkRepository;
+    private final LinkService linkService;
     private final GithubProperties githubProperties;
     private final ApplicationEventPublisher applicationEventPublisher;
 
     @EventListener
-    public void checkUpdate(TimeToCheckUpdateEvent event) throws JsonProcessingException {
-        List<Link> links = linkRepository.findAllByDomain(properties.getDomain());
+    public void checkUpdate(TimeToCheckUpdateEvent event) {
+        List<Link> links = linkService.getLinksByDomain(properties.getDomain());
 
         log.atDebug()
                 .setMessage("Проверка обновлений для ссылок GitHub")
@@ -108,7 +108,7 @@ public class GitHubService {
 
         try {
             newPayloadString = mapper.writeValueAsString(newPayload);
-            linkRepository.updatePayloadById(link.getId(), newPayloadString);
+            linkService.updateLinkPayload(link, newPayloadString);
         } catch (JsonProcessingException e) {
             log.atError()
                     .setMessage("Ошибка, невозможно сериализовать payload для ссылки")

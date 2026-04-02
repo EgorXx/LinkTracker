@@ -1,34 +1,46 @@
 package backend.academy.linktracker.scrapper;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.*;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.moreThanOrExactly;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 
 import backend.academy.linktracker.scrapper.entity.Chat;
-import backend.academy.linktracker.scrapper.entity.ChatLink;
 import backend.academy.linktracker.scrapper.entity.Link;
-import backend.academy.linktracker.scrapper.repository.ChatLinkRepository;
+import backend.academy.linktracker.scrapper.entity.Subscribe;
 import backend.academy.linktracker.scrapper.repository.ChatRepository;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
+import backend.academy.linktracker.scrapper.repository.SubscribeRepository;
 import backend.academy.linktracker.scrapper.service.ScrapperSchedulerService;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 import org.wiremock.spring.ConfigureWireMock;
 import org.wiremock.spring.EnableWireMock;
 import org.wiremock.spring.InjectWireMock;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
 @EnableWireMock({
     @ConfigureWireMock(name = "bot", baseUrlProperties = "app.bot.baseApiUrl"),
     @ConfigureWireMock(name = "github", baseUrlProperties = "app.github.baseApiUrl"),
     @ConfigureWireMock(name = "stackoverflow", baseUrlProperties = "app.stackoverflow.baseApiUrl")
 })
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
+@Transactional
 class IntegrationTest {
     @InjectWireMock("github")
     private WireMockServer githubMock;
@@ -46,7 +58,7 @@ class IntegrationTest {
     private LinkRepository linkRepository;
 
     @Autowired
-    private ChatLinkRepository chatLinkRepository;
+    private SubscribeRepository subscribeRepository;
 
     @Autowired
     private ChatRepository chatRepository;
@@ -54,23 +66,28 @@ class IntegrationTest {
     private static final Long CHAT_ID_TRACKING_GITHUB = 1L;
     private static final Long CHAT_ID_NO_TRACKING = 2L;
 
+    @AfterEach
+    void clean() {
+        subscribeRepository.deleteAll();
+        linkRepository.deleteAll();
+        chatRepository.deleteAll();
+    }
+
     @Test
     void shouldSendUpdatesOnlyToUsersTrackingGitHubLinkWithNewEvents() {
         Link githubLink1 = new Link(null, "https://github.com/user/repo", "github.com", """
-                {
-                  "lastEventId": "0",
-                  "eTag": ""
-                }
-                """);
+            {
+              "lastEventId": "0",
+              "eTag": ""
+            }
+            """);
 
-        Link saved = linkRepository.save(githubLink1);
-
-        Long linkId = saved.getId();
+        Link savedLink = linkRepository.save(githubLink1);
 
         chatRepository.save(new Chat(CHAT_ID_TRACKING_GITHUB));
         chatRepository.save(new Chat(CHAT_ID_NO_TRACKING));
 
-        chatLinkRepository.save(new ChatLink(CHAT_ID_TRACKING_GITHUB, linkId, List.of()));
+        subscribeRepository.save(new Subscribe(null, new Chat(CHAT_ID_TRACKING_GITHUB), savedLink, List.of()));
 
         githubMock.stubFor(get(urlPathMatching("/repos/user/repo/events"))
                 .withHeader("If-None-Match", equalTo(""))
@@ -107,7 +124,8 @@ class IntegrationTest {
         botMock.verify(
                 moreThanOrExactly(1),
                 postRequestedFor(urlEqualTo("/updates"))
-                        .withRequestBody(matchingJsonPath("$.id", equalTo(linkId.toString())))
+                        .withRequestBody(matchingJsonPath(
+                                "$.id", equalTo(savedLink.getId().toString())))
                         .withRequestBody(matchingJsonPath("$.tgChatIds.size()", equalTo("1")))
                         .withRequestBody(
                                 matchingJsonPath("$.tgChatIds[0]", equalTo(CHAT_ID_TRACKING_GITHUB.toString())))

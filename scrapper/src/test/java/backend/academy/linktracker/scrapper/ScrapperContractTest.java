@@ -9,14 +9,18 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import backend.academy.linktracker.scrapper.repository.ChatRepository;
+import backend.academy.linktracker.scrapper.repository.LinkRepository;
+import backend.academy.linktracker.scrapper.repository.SubscribeRepository;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.wiremock.spring.ConfigureWireMock;
@@ -25,13 +29,13 @@ import org.wiremock.spring.InjectWireMock;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
+@Import(TestcontainersConfiguration.class)
 @EnableWireMock({
     @ConfigureWireMock(name = "bot", baseUrlProperties = "app.bot.baseApiUrl"),
     @ConfigureWireMock(name = "github", baseUrlProperties = "app.github.baseApiUrl"),
     @ConfigureWireMock(name = "stackoverflow", baseUrlProperties = "app.stackoverflow.baseApiUrl")
 })
 @AutoConfigureMockMvc
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class ScrapperContractTest {
     @InjectWireMock("github")
     private WireMockServer githubMock;
@@ -44,6 +48,22 @@ class ScrapperContractTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private LinkRepository linkRepository;
+
+    @Autowired
+    private SubscribeRepository subscribeRepository;
+
+    @Autowired
+    private ChatRepository chatRepository;
+
+    @AfterEach
+    void clean() {
+        subscribeRepository.deleteAll();
+        linkRepository.deleteAll();
+        chatRepository.deleteAll();
+    }
 
     @Test
     void shouldRegisterChatAddLinkAndGetLinks() throws Exception {

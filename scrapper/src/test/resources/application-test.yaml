@@ -1,3 +1,7 @@
+spring:
+  liquibase:
+    change-log: classpath:/migrations/changelog/changelog-root.yml
+    enabled: true
 app:
   stackoverflow:
     key: test-key

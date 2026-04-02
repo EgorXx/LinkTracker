@@ -6,12 +6,13 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Setter
 @Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class ChatLink {
-    Long chatId;
-    Long linkId;
-    List<String> tags;
+public class SubscribeView {
+    private Long subscribeId;
+    private Long linkId;
+    private String url;
+    private List<String> tags;
 }

@@ -4,7 +4,7 @@ import backend.academy.linktracker.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.scrapper.dto.ListLinksResponse;
 import backend.academy.linktracker.scrapper.dto.RemoveLinkRequest;
-import backend.academy.linktracker.scrapper.service.LinkService;
+import backend.academy.linktracker.scrapper.service.LinkTrackerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,22 +17,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 public class LinkController {
-    private final LinkService linkService;
+    private final LinkTrackerService linkTrackerService;
 
     @GetMapping(value = "/links")
     public ListLinksResponse getTrackLinks(@RequestHeader("Tg-Chat-Id") Long chatId) {
-        return linkService.getAllTrackChatlinks(chatId);
+        return linkTrackerService.getAllTrackChatLinks(chatId);
     }
 
     @PostMapping(value = "/links")
     public LinkResponse trackLink(
             @RequestHeader("Tg-Chat-Id") Long chatId, @RequestBody @Valid AddLinkRequest addLinkRequest) {
-        return linkService.trackLink(chatId, addLinkRequest);
+        return linkTrackerService.trackLink(chatId, addLinkRequest);
     }
 
     @DeleteMapping(value = "/links")
     public LinkResponse untrackLink(
             @RequestHeader("Tg-Chat-Id") Long chatId, @RequestBody @Valid RemoveLinkRequest removeLinkRequest) {
-        return linkService.untrackLink(chatId, removeLinkRequest);
+        return linkTrackerService.untrackLink(chatId, removeLinkRequest);
     }
 }

@@ -1,7 +1,6 @@
 package backend.academy.linktracker.scrapper.integration.stackoverflow.service;
 
 import backend.academy.linktracker.scrapper.entity.Link;
-import backend.academy.linktracker.scrapper.entity.LogKey;
 import backend.academy.linktracker.scrapper.event.LinksUpdateEvent;
 import backend.academy.linktracker.scrapper.event.TimeToCheckUpdateEvent;
 import backend.academy.linktracker.scrapper.integration.stackoverflow.client.StackOverflowClient;
@@ -10,7 +9,8 @@ import backend.academy.linktracker.scrapper.integration.stackoverflow.entity.Sta
 import backend.academy.linktracker.scrapper.integration.stackoverflow.exception.StackOverflowException;
 import backend.academy.linktracker.scrapper.integration.stackoverflow.properties.StackoverflowProperties;
 import backend.academy.linktracker.scrapper.integration.stackoverflow.util.UrlParser;
-import backend.academy.linktracker.scrapper.repository.LinkRepository;
+import backend.academy.linktracker.scrapper.logging.LogKey;
+import backend.academy.linktracker.scrapper.service.LinkService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,7 +31,7 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class StackOverflowService {
     private final StackOverflowClient client;
-    private final LinkRepository linkRepository;
+    private final LinkService linkService;
     private final StackoverflowProperties properties;
     private final ObjectMapper objectMapper;
     private final StackoverflowProperties stackoverflowProperties;
@@ -39,7 +39,7 @@ public class StackOverflowService {
 
     @EventListener
     public void checkUpdates(TimeToCheckUpdateEvent event) {
-        List<Link> links = linkRepository.findAllByDomain(properties.getDomain());
+        List<Link> links = linkService.getLinksByDomain(properties.getDomain());
 
         log.atDebug()
                 .setMessage("Проверка обновлений для ссылок StackOverflow")
@@ -80,7 +80,7 @@ public class StackOverflowService {
 
         try {
             newPayloadString = objectMapper.writeValueAsString(newPayload);
-            linkRepository.updatePayloadById(link.getId(), newPayloadString);
+            linkService.updateLinkPayload(link, newPayloadString);
         } catch (JsonProcessingException e) {
             log.atError()
                     .setMessage("Ошибка, невозможно сериализовать payload для ссылки")

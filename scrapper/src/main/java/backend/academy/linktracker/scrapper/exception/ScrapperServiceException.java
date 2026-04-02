@@ -1,5 +1,8 @@
 package backend.academy.linktracker.scrapper.exception;
 
+import lombok.Getter;
+
+@Getter
 public class ScrapperServiceException extends RuntimeException {
     private final String description;
     private final String code;
@@ -8,13 +11,5 @@ public class ScrapperServiceException extends RuntimeException {
         this.description = description;
         this.code = code;
         super(message);
-    }
-
-    public String getDescription() {
-        return description;
-    }
-
-    public String getCode() {
-        return code;
     }
 }
