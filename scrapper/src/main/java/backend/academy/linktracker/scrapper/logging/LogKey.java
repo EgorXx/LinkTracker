@@ -1,4 +1,4 @@
-package backend.academy.linktracker.scrapper.entity;
+package backend.academy.linktracker.scrapper.logging;
 
 public final class LogKey {
 

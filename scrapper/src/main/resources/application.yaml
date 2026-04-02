@@ -8,11 +8,22 @@ spring:
     name: scrapper
   profiles:
     active: dev
+  datasource:
+    url: jdbc:postgresql://localhost:5432/${DB_NAME:scrapper}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:qwerty007}
+    driver-class-name: org.postgresql.Driver
+  liquibase:
+    enabled: true
+    change-log: classpath:/migrations/changelog/changelog-root.yml
+  jpa:
+    hibernate:
+      ddl-auto: validate
 
 app:
   stackoverflow:
     key: ${STACKOVERFLOW_KEY}
-    access-token: ${STACKOVERFLOW_ACCESS_KEY} # Use env variable. DO NOT KEEP TOKEN HERE
+    access-token: ${STACKOVERFLOW_ACCESS_KEY}
     baseApiUrl: https://api.stackexchange.com/2.3
     domain: stackoverflow.com
   github:
@@ -26,3 +37,5 @@ app:
     fixed-delay:
       in:
         milliseconds: 30000
+  db:
+    access-type: ORM

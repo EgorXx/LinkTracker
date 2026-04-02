@@ -10,8 +10,20 @@ LinkTracker – Telegram-бот, который отслеживает изме�
 # Инструкция для запуска бота
 
 1. Необходимо получить TELEGRAM_TOKEN (с помощью @BotFather)
-2. В корне проекта нужно создать фалй - ".env". В который нужно вставить TELEGRAM_TOKEN в формате:
-   TELEGRAM_TOKEN=ваш_токен. Так же необходимо добавить GITHUB_TOKEN и STACKOVERFLOW_KEY
-3. Запустить класс BotApplication в модуле /bot и ScrapperApplication в модуле /scrapper
-4. Бот работает и отвечает на достпуные команды
+2. В корне проекта нужно создать фалй - ".env". (В корне проекта лежит файл .env.dist с примером того, какие данные нужно указать)
+3. Есть 2 варианта запустить проект:
+   - Без docker-compose, поднимаем БД, прописываем секреты в .env запускаем отдельно BotApplication и ScrapperApplication
+   - C docker-compose, в корне проекта прописываем команду
+
+     ```bash
+     docker compose up -d --build
+
+     После первого build в дальнейшем можно прописывать только
+
+     docker compose up -d
+     ```
+
+## Схема базы данных
+
+![img.png](database_schema.png)
 

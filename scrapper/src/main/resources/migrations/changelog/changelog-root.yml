@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - includeAll:
+      path: v.1.0.0/changelog-tables
+      relativeToChangelogFile: true
+  - includeAll:
+      path: v.1.0.0/changelog-indexes
+      relativeToChangelogFile: true

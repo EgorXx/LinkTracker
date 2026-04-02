@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface LinkRepository {
-    List<Link> findAllByDomain(String domain);
+    List<Link> findByDomain(String domain);
 
     Link save(Link link);
 
@@ -13,11 +13,11 @@ public interface LinkRepository {
 
     Optional<Link> findByUrl(String url);
 
-    void updateById(Long id, Link link);
-
     void updatePayloadById(Long id, String payload);
 
-    void removeById(Long id);
+    void deleteById(Long id);
 
     List<Link> findAll();
+
+    void deleteAll();
 }

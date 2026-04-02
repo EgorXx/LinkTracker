@@ -5,11 +5,13 @@ import java.util.List;
 import java.util.Optional;
 
 public interface ChatRepository {
-    Optional<Chat> findByChatId(Long chatId);
+    Optional<Chat> findById(Long chatId);
 
     void save(Chat chat);
 
     List<Chat> findAll();
 
-    void removeByChatId(Long chatId);
+    void deleteById(Long chatId);
+
+    void deleteAll();
 }

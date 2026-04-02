@@ -1,10 +1,10 @@
 package backend.academy.linktracker.scrapper.integration.bot.client;
 
 import backend.academy.linktracker.scrapper.dto.ApiErrorResponse;
-import backend.academy.linktracker.scrapper.entity.LogKey;
 import backend.academy.linktracker.scrapper.integration.bot.entity.LinkUpdate;
 import backend.academy.linktracker.scrapper.integration.bot.exception.BotException;
 import backend.academy.linktracker.scrapper.integration.bot.properties.BotProperties;
+import backend.academy.linktracker.scrapper.logging.LogKey;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
