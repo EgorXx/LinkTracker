@@ -36,7 +36,7 @@ public class StackOverflowService implements LinkUpdatesProvider {
     private final QuestionAnswerService questionAnswerService;
     private final QuestionCommentService questionCommentService;
     private final QuestionUpdateDescriptionBuilder questionUpdateDescriptionBuilder;
-    private final int TRESHOLD = 100;
+    private static final int THRESHOLD = 100;
 
     @Override
     public ResultLinksUpdates checkUpdates(List<Link> links) {
@@ -145,7 +145,7 @@ public class StackOverflowService implements LinkUpdatesProvider {
 
             ids.add(id);
 
-            if (ids.size() % TRESHOLD == 0) {
+            if (ids.size() % THRESHOLD == 0) {
                 fetchAndCollectAll(ids, questionMap, questionAnswersMap, questionCommentsMap);
             }
         }

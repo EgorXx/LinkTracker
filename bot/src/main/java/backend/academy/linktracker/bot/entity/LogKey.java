@@ -18,7 +18,11 @@ public final class LogKey {
     public static final String DATA_VALUE = "data_value";
     public static final String DESCRIPTION = "description";
     public static final String TAG = "tag";
+    public static final String EXCEPTION = "exception";
     public static final String EXCEPTION_MESSAGE = "exception_message";
     public static final String CHAT_IDS = "chat_ids";
     public static final String STATE = "state";
+    public static final String PARTITION = "partition";
+    public static final String TOPIC = "topic";
+    public static final String LINK_UPDATE = "link_update";
 }

@@ -14,7 +14,11 @@ import org.springframework.stereotype.Service;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@ConditionalOnProperty(prefix = "app.notify", name = "type", havingValue = "http")
+@ConditionalOnProperty(
+    prefix = "app.notify",
+    name = "type",
+    havingValue = "http"
+)
 public class HttpNotifyService implements NotifyService {
     private final BotService botService;
 
