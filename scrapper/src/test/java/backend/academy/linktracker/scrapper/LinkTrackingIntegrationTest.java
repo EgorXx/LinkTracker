@@ -2,7 +2,6 @@ package backend.academy.linktracker.scrapper;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
-import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -16,6 +15,7 @@ import backend.academy.linktracker.scrapper.repository.ChatRepository;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
 import backend.academy.linktracker.scrapper.repository.SubscribeRepository;
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.WireMock;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -68,7 +68,7 @@ public class LinkTrackingIntegrationTest {
 
         chatRepository.save(new Chat(CHAT_ID));
 
-        githubMock.stubFor(get(urlPathMatching("/repos/user/repo/events"))
+        githubMock.stubFor(WireMock.get(urlPathMatching("/repos/user/repo/issues"))
                 .withHeader("If-None-Match", equalTo(""))
                 .willReturn(aResponse()
                         .withStatus(200)
@@ -77,19 +77,20 @@ public class LinkTrackingIntegrationTest {
                         .withBody("""
                     [
                       {
-                        "id": "999",
-                        "type": "PushEvent",
-                        "actor": {
-                          "id": 1,
-                          "login": "octocat"
+                        "id": 999,
+                        "number": 42,
+                        "title": "Test issue title",
+                        "user": {
+                          "login": "octocat",
+                          "id": 1
                         },
-                        "repo": {
-                          "id": 123456,
-                          "name": "user/repo"
-                        },
-                        "payload": {},
-                        "public": true,
-                        "created_at": "2026-03-12T12:00:00Z"
+                        "state": "open",
+                        "comments": 0,
+                        "created_at": "2026-03-12T12:00:00Z",
+                        "updated_at": "2026-03-12T12:00:00Z",
+                        "body": "Test issue body",
+                        "html_url": "https://github.com/user/repo/issues/42",
+                        "labels": []
                       }
                     ]
                     """)));

@@ -4,7 +4,6 @@ import backend.academy.linktracker.scrapper.entity.Link;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -15,7 +14,12 @@ public interface JpaLinkRepository extends JpaRepository<Link, Long> {
 
     Optional<Link> findByUrl(String url);
 
-    @Modifying(clearAutomatically = true)
-    @Query(value = "UPDATE link SET payload = CAST(:payload AS jsonb) WHERE id = :id", nativeQuery = true)
-    void updatePayloadById(@Param("id") Long id, @Param("payload") String payload);
+    @Query(value = """
+            SELECT *
+            FROM link
+            WHERE id < :id AND domain = :domain
+            ORDER BY id DESC
+            LIMIT :size
+            """, nativeQuery = true)
+    List<Link> findByDomain(@Param("domain") String domain, @Param("id") long lastLinkId, @Param("size") long size);
 }

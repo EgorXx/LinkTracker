@@ -70,31 +70,7 @@ class ScrapperContractTest {
         botMock.stubFor(WireMock.post(WireMock.anyUrl())
                 .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")));
 
-        githubMock.stubFor(WireMock.get(urlPathMatching("/repos/user/repo/events"))
-                .withHeader("If-None-Match", equalTo(""))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("ETag", "\"new-etag-456\"")
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                    [
-                      {
-                        "id": "999",
-                        "type": "PushEvent",
-                        "actor": {
-                          "id": 1,
-                          "login": "octocat"
-                        },
-                        "repo": {
-                          "id": 123456,
-                          "name": "user/repo"
-                        },
-                        "payload": {},
-                        "public": true,
-                        "created_at": "2026-03-12T12:00:00Z"
-                      }
-                    ]
-                    """)));
+        mockGitHubIssues();
 
         mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
 
@@ -119,31 +95,7 @@ class ScrapperContractTest {
         botMock.stubFor(WireMock.post(WireMock.anyUrl())
                 .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")));
 
-        githubMock.stubFor(WireMock.get(urlPathMatching("/repos/user/repo/events"))
-                .withHeader("If-None-Match", equalTo(""))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("ETag", "\"new-etag-456\"")
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                [
-                  {
-                    "id": "999",
-                    "type": "PushEvent",
-                    "actor": {
-                      "id": 1,
-                      "login": "octocat"
-                    },
-                    "repo": {
-                      "id": 123456,
-                      "name": "user/repo"
-                    },
-                    "payload": {},
-                    "public": true,
-                    "created_at": "2026-03-12T12:00:00Z"
-                  }
-                ]
-                """)));
+        mockGitHubIssues();
 
         mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
 
@@ -183,31 +135,7 @@ class ScrapperContractTest {
         botMock.stubFor(WireMock.post(WireMock.anyUrl())
                 .willReturn(aResponse().withStatus(200).withHeader("Content-Type", "application/json")));
 
-        githubMock.stubFor(WireMock.get(urlPathMatching("/repos/user/repo/events"))
-                .withHeader("If-None-Match", equalTo(""))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("ETag", "\"new-etag-456\"")
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                [
-                  {
-                    "id": "999",
-                    "type": "PushEvent",
-                    "actor": {
-                      "id": 1,
-                      "login": "octocat"
-                    },
-                    "repo": {
-                      "id": 123456,
-                      "name": "user/repo"
-                    },
-                    "payload": {},
-                    "public": true,
-                    "created_at": "2026-03-12T12:00:00Z"
-                  }
-                ]
-                """)));
+        mockGitHubIssues();
 
         mockMvc.perform(post("/tg-chat/1")).andExpect(status().isOk());
 
@@ -289,5 +217,34 @@ class ScrapperContractTest {
     @Test
     void shouldReturn404WhenDeletingNonExistentChat() throws Exception {
         mockMvc.perform(delete("/tg-chat/1")).andExpect(status().isNotFound());
+    }
+
+    private void mockGitHubIssues() {
+        githubMock.stubFor(WireMock.get(urlPathMatching("/repos/user/repo/issues"))
+                .withHeader("If-None-Match", equalTo(""))
+                .willReturn(aResponse()
+                        .withStatus(200)
+                        .withHeader("ETag", "\"new-etag-456\"")
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("""
+                    [
+                      {
+                        "id": 999,
+                        "number": 42,
+                        "title": "Test issue title",
+                        "user": {
+                          "login": "octocat",
+                          "id": 1
+                        },
+                        "state": "open",
+                        "comments": 0,
+                        "created_at": "2026-03-12T12:00:00Z",
+                        "updated_at": "2026-03-12T12:00:00Z",
+                        "body": "Test issue body",
+                        "html_url": "https://github.com/user/repo/issues/42",
+                        "labels": []
+                      }
+                    ]
+                    """)));
     }
 }

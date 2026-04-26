@@ -75,8 +75,12 @@ public class LinkService {
         return linkRepository.findByDomain(domain);
     }
 
+    public List<Link> getLinksByDomainPagination(String domain, long lastLinkId, long size) {
+        return linkRepository.findByDomain(domain, lastLinkId, size);
+    }
+
     @Transactional
-    public void updateLinkPayload(Link link, String newPayload) {
-        linkRepository.updatePayloadById(link.getId(), newPayload);
+    public void updateAllLinksPayload(List<Link> links) {
+        linkRepository.updateAllPayload(links);
     }
 }

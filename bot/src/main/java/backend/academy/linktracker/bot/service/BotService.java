@@ -44,6 +44,8 @@ public class BotService {
         } catch (ScrapperException e) {
             handlerScrapperExceptionService.logException(e, chatId, "addTrackLink");
             String message = handlerScrapperExceptionService.resolveMessageLinkException(e);
+            message = message
+                    + "\nВозможно ссылка, которую вы пытаетесь добавить в отслеживание, не корректна или ее невозможно проверить";
             telegramSender.sendMessage(chatId, message);
         }
     }
@@ -122,27 +124,19 @@ public class BotService {
                 .log();
 
         try {
-            List<Link> links = scrapperService.getAllTrackLinks(chatId);
+            List<Link> links = scrapperService.getAllTrackLinks(chatId, tag);
 
-            if (tag == null || tag.isBlank()) {
-                List<String> urls = links.stream().map(Link::getUrl).toList();
+            List<String> urls = links.stream().map(Link::getUrl).toList();
 
-                String message = messageService.buildGetTrackLinksMessage(urls);
-                telegramSender.sendMessage(chatId, message);
+            String message;
+
+            if (tag == null) {
+                message = messageService.buildGetTrackLinksMessage(urls);
             } else {
-                log.atDebug()
-                        .setMessage("Фильтрация всех отслеживаемых ссылок")
-                        .addKeyValue(LogKey.TAG, tag)
-                        .log();
-
-                List<String> urls = links.stream()
-                        .filter(l -> l.getTags().contains(tag))
-                        .map(Link::getUrl)
-                        .toList();
-
-                String message = messageService.buildGetTrackLinksByTagMessage(urls, tag);
-                telegramSender.sendMessage(chatId, message);
+                message = messageService.buildGetTrackLinksByTagMessage(urls, tag);
             }
+
+            telegramSender.sendMessage(chatId, message);
 
         } catch (ScrapperException e) {
             handlerScrapperExceptionService.logException(e, chatId, "getAllTrackLinks");

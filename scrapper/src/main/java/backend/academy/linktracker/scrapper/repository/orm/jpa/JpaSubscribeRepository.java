@@ -47,6 +47,16 @@ public interface JpaSubscribeRepository extends JpaRepository<Subscribe, Long> {
     """)
     List<Subscribe> findAllWithTagsByChatId(@Param("chatId") Long chatId);
 
+    @Query("""
+        SELECT s
+        FROM Subscribe s
+            JOIN FETCH s.chat
+            JOIN FETCH s.link
+            LEFT JOIN FETCH s.tags
+        WHERE s.chat.id = :chatId AND :tag member of s.tags
+    """)
+    List<Subscribe> findAllWithTagsByChatIdAndTag(@Param("chatId") Long chatId, @Param("tag") String tag);
+
     @Modifying(clearAutomatically = true)
     @Query(value = "DELETE FROM subscribe_tag WHERE subscribe_id = ? AND tag = ?", nativeQuery = true)
     void deleteTag(Long subscribeId, String tag);

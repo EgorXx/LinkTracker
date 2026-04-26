@@ -9,11 +9,12 @@ import jakarta.persistence.PersistenceException;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Repository
 @RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "app.db", name = "access-type", havingValue = "ORM")
@@ -26,6 +27,11 @@ public class OrmLinkRepository implements LinkRepository {
     @Override
     public List<Link> findByDomain(String domain) {
         return jpaLinkRepository.findByDomain(domain);
+    }
+
+    @Override
+    public List<Link> findByDomain(String domain, long lastLinkId, long size) {
+        return jpaLinkRepository.findByDomain(domain, lastLinkId, size);
     }
 
     @Override
@@ -56,9 +62,25 @@ public class OrmLinkRepository implements LinkRepository {
     }
 
     @Override
-    @Transactional
-    public void updatePayloadById(Long id, String payload) {
-        jpaLinkRepository.updatePayloadById(id, payload);
+    public void updateAllPayload(List<Link> links) {
+        int batchSize = 50;
+        int count = 0;
+
+        for (Link linkUpdate : links) {
+            Link link = entityManager.find(Link.class, linkUpdate.getId());
+
+            link.setPayload(linkUpdate.getPayload());
+
+            count++;
+            if (count % batchSize == 0) {
+                entityManager.flush();
+                entityManager.clear();
+                count = 0;
+            }
+        }
+
+        entityManager.flush();
+        entityManager.clear();
     }
 
     @Override

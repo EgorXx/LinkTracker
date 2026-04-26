@@ -7,13 +7,15 @@ import java.util.Optional;
 public interface LinkRepository {
     List<Link> findByDomain(String domain);
 
+    List<Link> findByDomain(String domain, long lastLinkId, long size);
+
     Link save(Link link);
 
     Optional<Link> findById(Long id);
 
     Optional<Link> findByUrl(String url);
 
-    void updatePayloadById(Long id, String payload);
+    void updateAllPayload(List<Link> links);
 
     void deleteById(Long id);
 

@@ -6,6 +6,7 @@ import backend.academy.linktracker.bot.integration.scrapper.dto.AddLinkRequest;
 import backend.academy.linktracker.bot.integration.scrapper.dto.LinkResponse;
 import backend.academy.linktracker.bot.integration.scrapper.dto.RemoveLinkRequest;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,8 +37,10 @@ public class ScrapperService {
         scrapperHttpClient.deleteChat(chatId);
     }
 
-    public List<Link> getAllTrackLinks(Long chatId) {
-        List<LinkResponse> linkResponses = scrapperHttpClient.getTrackLinks(chatId);
+    public List<Link> getAllTrackLinks(Long chatId, String tag) {
+        Optional<String> tagParam = Optional.ofNullable(tag);
+
+        List<LinkResponse> linkResponses = scrapperHttpClient.getTrackLinks(chatId, tagParam);
 
         return linkResponses.stream().map(l -> new Link(l.url(), l.tags())).toList();
     }

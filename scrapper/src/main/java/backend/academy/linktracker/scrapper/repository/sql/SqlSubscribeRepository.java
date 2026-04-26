@@ -32,7 +32,18 @@ public class SqlSubscribeRepository implements SubscribeRepository {
     private final String FIND_SUBSCRIBE_WITH_LINK_BY_CHAT_ID = """
         SELECT s.id as subscribe_id, l.id as link_id, l.url
         FROM subscribe s JOIN link l ON s.link_id = l.id
-        WhERE s.chat_id = ?""";
+        WHERE s.chat_id = ?""";
+
+    private final String FIND_SUBSCRIBE_WITH_LINK_BY_CHAT_ID_AND_TAG = """
+        SELECT s.id as subscribe_id, l.id as link_id, l.url
+        FROM subscribe s
+            JOIN (
+                SELECT st.subscribe_id
+                FROM subscribe_tag st
+                WHERE tag = ?
+            ) st ON s.id = st.subscribe_id
+            JOIN link l ON s.link_id = l.id
+        WHERE s.chat_id = ?""";
 
     private final String FIND_BY_CHAT_ID_AND_LINK_ID =
             "SELECT id, chat_id, link_id FROM subscribe WHERE chat_id = ? AND link_id = ?";
@@ -81,6 +92,34 @@ public class SqlSubscribeRepository implements SubscribeRepository {
                     return subscribeView;
                 },
                 chatId);
+
+        List<Long> ids =
+                subscribeViews.stream().map(SubscribeView::getSubscribeId).toList();
+
+        Map<Long, List<String>> subscribeId2Tags = findAllTagsBySubscribeIds(ids);
+
+        subscribeViews.forEach(s -> {
+            List<String> tags = subscribeId2Tags.getOrDefault(s.getSubscribeId(), new ArrayList<>());
+            s.setTags(tags);
+        });
+
+        return subscribeViews;
+    }
+
+    @Override
+    public List<SubscribeView> findSubscribeViewsByChatIdAndTag(Long chatId, String tag) {
+        List<SubscribeView> subscribeViews = jdbcTemplate.query(
+                FIND_SUBSCRIBE_WITH_LINK_BY_CHAT_ID_AND_TAG,
+                (rs, rowNum) -> {
+                    SubscribeView subscribeView = new SubscribeView();
+
+                    subscribeView.setSubscribeId(rs.getLong("subscribe_id"));
+                    subscribeView.setLinkId(rs.getLong("link_id"));
+                    subscribeView.setUrl(rs.getString("url"));
+                    return subscribeView;
+                },
+                chatId,
+                tag);
 
         List<Long> ids =
                 subscribeViews.stream().map(SubscribeView::getSubscribeId).toList();

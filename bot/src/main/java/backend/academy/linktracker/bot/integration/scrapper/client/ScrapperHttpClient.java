@@ -12,6 +12,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -95,11 +96,14 @@ public class ScrapperHttpClient {
         }
     }
 
-    public List<LinkResponse> getTrackLinks(Long chatId) {
+    public List<LinkResponse> getTrackLinks(Long chatId, Optional<String> tag) {
         try {
             return restClient
                     .get()
-                    .uri("/links")
+                    .uri(uriBuilder -> uriBuilder
+                            .path("/links")
+                            .queryParamIfPresent("tag", tag)
+                            .build())
                     .header("Tg-Chat-Id", String.valueOf(chatId))
                     .exchange((request, response) -> {
                         if (response.getStatusCode().isSameCodeAs(HttpStatus.OK)) {
