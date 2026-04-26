@@ -2,9 +2,8 @@ package backend.academy.linktracker.scrapper.concurrency.service;
 
 import backend.academy.linktracker.scrapper.concurrency.dto.ResultLinksUpdates;
 import backend.academy.linktracker.scrapper.entity.Link;
+import backend.academy.linktracker.scrapper.integration.bot.entity.LinkUpdate;
 import backend.academy.linktracker.scrapper.logging.LogKey;
-import backend.academy.linktracker.scrapper.notify.NotifyService;
-import backend.academy.linktracker.scrapper.notify.dto.NotifyLinkUpdateDto;
 import backend.academy.linktracker.scrapper.service.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,13 +20,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class LinkUpdatesAggregator implements Runnable {
     private final SubscribeService subscribeService;
-    private final LinkService linkService;
-    private final NotifyService notifyService;
+    private final LinkUpdatesService linkUpdatesService;
     private final ThreadPoolTaskExecutor executorAggregatorTasks;
     private final ThreadPoolTaskExecutor executorAggregator;
     private final BlockingQueue<ResultLinksUpdates> blockingQueue;
     private final List<Link> linksToUpdateBuffer;
-    private final List<NotifyLinkUpdateDto> notifyLinkUpdatesBuffer;
+    private final List<LinkUpdate> linkUpdatesBuffer;
     private static final int THRESHOLD = 50;
     private static final int LIMIT = 100;
     private volatile boolean inputFinished;
@@ -36,18 +34,16 @@ public class LinkUpdatesAggregator implements Runnable {
 
     public LinkUpdatesAggregator(
             SubscribeService subscribeService,
-            LinkService linkService,
-            NotifyService notifyService,
+            LinkUpdatesService linkUpdatesService,
             @Qualifier("aggregatorTasksExecutor") ThreadPoolTaskExecutor executorAggregatorTasks,
             @Qualifier("aggregatorExecutor") ThreadPoolTaskExecutor executorAggregator) {
         this.subscribeService = subscribeService;
-        this.linkService = linkService;
-        this.notifyService = notifyService;
+        this.linkUpdatesService = linkUpdatesService;
         this.executorAggregatorTasks = executorAggregatorTasks;
         this.executorAggregator = executorAggregator;
         this.blockingQueue = new ArrayBlockingQueue<>(LIMIT);
         this.linksToUpdateBuffer = new ArrayList<>();
-        this.notifyLinkUpdatesBuffer = new ArrayList<>();
+        this.linkUpdatesBuffer = new ArrayList<>();
         this.inputFinished = false;
         this.running = false;
         this.countDownLatch = new CountDownLatch(1);
@@ -64,7 +60,7 @@ public class LinkUpdatesAggregator implements Runnable {
 
         countDownLatch = new CountDownLatch(1);
         linksToUpdateBuffer.clear();
-        notifyLinkUpdatesBuffer.clear();
+        linkUpdatesBuffer.clear();
         inputFinished = false;
         running = true;
         executorAggregator.execute(this);
@@ -72,7 +68,7 @@ public class LinkUpdatesAggregator implements Runnable {
 
     public void inputFinished() {
         log.atDebug()
-                .setMessage("В агрегатор болльше не будет поступать данных")
+                .setMessage("В агрегатор больше не будет поступать данных")
                 .log();
 
         this.inputFinished = true;
@@ -136,8 +132,7 @@ public class LinkUpdatesAggregator implements Runnable {
     }
 
     private void flushBuffers() {
-        sendNotifyLinkUpdatesAndClear();
-        updateLinksAndClearBuffer();
+        applyUpdates();
     }
 
     private void processResultLinksUpdates(ResultLinksUpdates resultLinksUpdates) {
@@ -145,42 +140,31 @@ public class LinkUpdatesAggregator implements Runnable {
             Link link = linkToUpdates.getKey();
             List<String> descriptions = linkToUpdates.getValue();
 
-            processLinkUpdates(link);
-            processNotifyLinkUpdates(link, descriptions);
+            processLinkUpdates(link, descriptions);
         }
     }
 
-    private void processLinkUpdates(Link link) {
-        linksToUpdateBuffer.add(link);
-
-        if (linksToUpdateBuffer.size() >= THRESHOLD) {
-            updateLinksAndClearBuffer();
-        }
-    }
-
-    private void processNotifyLinkUpdates(Link link, List<String> descriptions) {
+    private void processLinkUpdates(Link link, List<String> descriptions) {
         List<Long> chatIds = subscribeService.getChatsByTrackLink(link);
 
-        for (String description : descriptions) {
-            notifyLinkUpdatesBuffer.add(new NotifyLinkUpdateDto(link, chatIds, description));
+        linksToUpdateBuffer.add(link);
 
-            if (notifyLinkUpdatesBuffer.size() >= THRESHOLD) {
-                sendNotifyLinkUpdatesAndClear();
+        for (String description : descriptions) {
+            linkUpdatesBuffer.add(new LinkUpdate(link.getId(), link.getUrl(), description, chatIds));
+
+            if (linkUpdatesBuffer.size() >= THRESHOLD) {
+                applyUpdates();
             }
         }
     }
 
-    private void updateLinksAndClearBuffer() {
-        List<Link> batch = new ArrayList<>(linksToUpdateBuffer);
-        linksToUpdateBuffer.clear();
+    private void applyUpdates() {
+        List<Link> batchLinks = new ArrayList<>(linksToUpdateBuffer);
+        List<LinkUpdate> batchLinkUpdates = new ArrayList<>(linkUpdatesBuffer);
 
-        executorAggregatorTasks.execute(() -> linkService.updateAllLinksPayload(new ArrayList<>(batch)));
-    }
+        linkUpdatesService.applyUpdatesAndCreateOutboxEvents(batchLinks, batchLinkUpdates);
 
-    private void sendNotifyLinkUpdatesAndClear() {
-        List<NotifyLinkUpdateDto> batch = new ArrayList<>(notifyLinkUpdatesBuffer);
-        notifyLinkUpdatesBuffer.clear();
-
-        executorAggregatorTasks.execute(() -> notifyService.handleLinkUpdates(batch));
+        batchLinks.clear();
+        batchLinkUpdates.clear();
     }
 }

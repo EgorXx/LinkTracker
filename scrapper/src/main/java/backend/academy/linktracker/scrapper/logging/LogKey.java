@@ -23,4 +23,7 @@ public final class LogKey {
     public static final String EXCEPTION = "exception";
     public static final String PAYLOAD = "payload";
     public static final String DOMAIN = "domain";
+    public static final String ATTEMPTS = "attempts";
+    public static final String TOPIC = "topic";
+    public static final String THREAD = "thread";
 }

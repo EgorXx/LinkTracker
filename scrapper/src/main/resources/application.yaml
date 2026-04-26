@@ -41,9 +41,14 @@ app:
     baseApiUrl: http://localhost:8080
   scheduler:
     enabled: true
-    fixed-delay:
-      in:
-        milliseconds: 60_000
+    scrapper:
+      fixed-delay:
+        in:
+          milliseconds: 60_000
+    outbox:
+      fixed-delay:
+        in:
+          milliseconds: 30_000
   db.access-type: ORM
   notify.type: kafka
   package-size: 200

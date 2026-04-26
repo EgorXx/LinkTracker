@@ -12,9 +12,7 @@ import org.springframework.stereotype.Service;
 public class BotService {
     private final BotHttpClient botHttpClient;
 
-    public void sendUpdates(Link link, List<Long> chatIds, String description) {
-        LinkUpdate linkUpdate = new LinkUpdate(link.getId(), link.getUrl(), description, chatIds);
-
+    public void sendUpdates(LinkUpdate linkUpdate) {
         botHttpClient.postUpdate(linkUpdate);
     }
 }
