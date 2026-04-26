@@ -35,6 +35,14 @@ public class OrmSubscribeRepository implements SubscribeRepository {
     }
 
     @Override
+    public List<SubscribeView> findSubscribeViewsByChatIdAndTag(Long chatId, String tag) {
+        return jpaSubscribeRepository.findAllWithTagsByChatIdAndTag(chatId, tag).stream()
+                .map(s -> new SubscribeView(
+                        s.getId(), s.getLink().getId(), s.getLink().getUrl(), s.getTags()))
+                .toList();
+    }
+
+    @Override
     public void deleteByChatIdAndLinkId(Long chatId, Long linkId) {
         jpaSubscribeRepository.deleteByChatIdAndLinkId(chatId, linkId);
     }

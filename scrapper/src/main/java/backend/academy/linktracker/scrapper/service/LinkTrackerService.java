@@ -10,14 +10,15 @@ import backend.academy.linktracker.scrapper.entity.SubscribeView;
 import backend.academy.linktracker.scrapper.exception.ExternalApiException;
 import backend.academy.linktracker.scrapper.exception.LinkAlreadyTrackException;
 import backend.academy.linktracker.scrapper.exception.LinkInvalidFormatException;
-import backend.academy.linktracker.scrapper.integration.github.service.GitHubService;
-import backend.academy.linktracker.scrapper.integration.stackoverflow.service.StackOverflowService;
+import backend.academy.linktracker.scrapper.exception.ScrapperServiceException;
+import backend.academy.linktracker.scrapper.integration.LinkUpdatesProvider;
 import backend.academy.linktracker.scrapper.logging.LogKey;
 import backend.academy.linktracker.scrapper.util.UrlParser;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,11 +26,10 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j
 public class LinkTrackerService {
-    private final GitHubService gitHubService;
-    private final StackOverflowService stackOverflowService;
     private final SubscribeService subscribeService;
     private final ChatService chatService;
     private final LinkService linkService;
+    private final List<LinkUpdatesProvider> linkUpdatesProviders;
 
     @Transactional(readOnly = true)
     public ListLinksResponse getAllTrackChatLinks(Long chatId) {
@@ -41,6 +41,24 @@ public class LinkTrackerService {
         chatService.getChatOrThrow(chatId);
 
         List<SubscribeView> subscribeViews = subscribeService.getSubscribeViewsByChatId(chatId);
+
+        List<LinkResponse> linkResponses = subscribeViews.stream()
+                .map(s -> new LinkResponse(s.getLinkId(), s.getUrl(), s.getTags()))
+                .toList();
+
+        return new ListLinksResponse(linkResponses, linkResponses.size());
+    }
+
+    public ListLinksResponse getAllTrackChatLinksByTag(Long chatId, String tag) {
+        log.atDebug()
+                .setMessage("Получение всех ссылок для чата по тегу")
+                .addKeyValue(LogKey.CHAT_ID, chatId)
+                .addKeyValue(LogKey.TAG, tag)
+                .log();
+
+        chatService.getChatOrThrow(chatId);
+
+        List<SubscribeView> subscribeViews = subscribeService.getSubscribeViewsByChatIdAndTag(chatId, tag);
 
         List<LinkResponse> linkResponses = subscribeViews.stream()
                 .map(s -> new LinkResponse(s.getLinkId(), s.getUrl(), s.getTags()))
@@ -63,7 +81,16 @@ public class LinkTrackerService {
 
         chatService.getChatOrThrow(chatId);
 
-        Link link = linkService.addLink(initializeLink(url));
+        Link link;
+
+        try {
+            link = linkService.addLink(initializeLink(url));
+        } catch (Exception e) {
+            throw new ScrapperServiceException(
+                    e.getMessage(),
+                    "Ошибка добавления ссылки в остлеживание",
+                    HttpStatus.INTERNAL_SERVER_ERROR.value() + "");
+        }
 
         Long linkId = link.getId();
 
@@ -141,26 +168,31 @@ public class LinkTrackerService {
             throw new LinkInvalidFormatException(url);
         }
 
-        String currentPayload = "";
+        String currentPayload = null;
 
-        try {
-            if (gitHubService.isAllowedDomain(domain)) {
-                currentPayload = gitHubService.initializeLink(url);
-            } else if (stackOverflowService.isAllowedDomain(domain)) {
-                currentPayload = stackOverflowService.initializeLink(url);
-            } else {
-                throw new LinkInvalidFormatException(url);
+        for (LinkUpdatesProvider provider : linkUpdatesProviders) {
+            if (provider.isAllowedDomain(domain)) {
+
+                try {
+                    currentPayload = provider.initializeLinkPayload(url);
+                } catch (ExternalApiException e) {
+                    log.atWarn()
+                            .setMessage("Ошибка инициализации ссылки")
+                            .addKeyValue(LogKey.URL, url)
+                            .addKeyValue(LogKey.DESCRIPTION, e.getDescription())
+                            .addKeyValue(LogKey.EXCEPTION_MESSAGE, e.getMessage())
+                            .addKeyValue(LogKey.CODE, e.getCode())
+                            .log();
+
+                    throw e;
+                }
+
+                break;
             }
-        } catch (LinkInvalidFormatException e) {
-            throw e;
-        } catch (ExternalApiException e) {
-            log.atWarn()
-                    .setMessage("Ошибка инициализации ссылки")
-                    .addKeyValue(LogKey.URL, url)
-                    .addKeyValue(LogKey.DESCRIPTION, e.getDescription())
-                    .addKeyValue(LogKey.EXCEPTION_MESSAGE, e.getMessage())
-                    .addKeyValue(LogKey.CODE, e.getCode())
-                    .log();
+        }
+
+        if (currentPayload == null) {
+            throw new LinkInvalidFormatException("Не удалось найти нужного provider для инициализации ссылки");
         }
 
         return new Link(null, url, domain, currentPayload);

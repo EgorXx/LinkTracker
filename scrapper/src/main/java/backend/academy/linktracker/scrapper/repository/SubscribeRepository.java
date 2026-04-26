@@ -12,6 +12,8 @@ public interface SubscribeRepository {
 
     List<SubscribeView> findSubscribeViewsByChatId(Long chatId);
 
+    List<SubscribeView> findSubscribeViewsByChatIdAndTag(Long chatId, String tag);
+
     void deleteByChatIdAndLinkId(Long chatId, Long linkId);
 
     Optional<Subscribe> findByChatIdAndLinkId(Long chatId, Long linkId);

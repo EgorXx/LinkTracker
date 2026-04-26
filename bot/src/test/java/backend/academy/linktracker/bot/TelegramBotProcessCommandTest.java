@@ -5,6 +5,7 @@ import backend.academy.linktracker.bot.handler.DispatcherHandler;
 import backend.academy.linktracker.bot.service.MessageService;
 import backend.academy.linktracker.bot.telegram.TelegramSender;
 import backend.academy.linktracker.bot.telegram.properties.BotConfig;
+import com.pengrad.telegrambot.TelegramBot;
 import com.pengrad.telegrambot.model.Update;
 import com.pengrad.telegrambot.utility.BotUtils;
 import org.assertj.core.api.WithAssertions;
@@ -16,6 +17,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest
 class TelegramBotProcessCommandTest implements WithAssertions {
+    @MockitoBean
+    private TelegramBot telegramBot;
 
     @MockitoBean
     private TelegramSender telegramSender;

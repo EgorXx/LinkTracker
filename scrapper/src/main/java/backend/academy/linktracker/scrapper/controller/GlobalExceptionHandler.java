@@ -66,6 +66,7 @@ public class GlobalExceptionHandler {
         switch (e.getCode()) {
             case "404" -> response.setStatus(HttpServletResponse.SC_NOT_FOUND);
             case "409" -> response.setStatus(HttpServletResponse.SC_CONFLICT);
+            case "500" -> response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             default -> response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
         }
 

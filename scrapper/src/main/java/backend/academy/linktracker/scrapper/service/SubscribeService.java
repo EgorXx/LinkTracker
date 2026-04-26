@@ -30,6 +30,10 @@ public class SubscribeService {
         return subscribeRepository.findSubscribeViewsByChatId(chatId);
     }
 
+    public List<SubscribeView> getSubscribeViewsByChatIdAndTag(Long chatId, String tag) {
+        return subscribeRepository.findSubscribeViewsByChatIdAndTag(chatId, tag);
+    }
+
     public boolean existsSubscribe(Long chatId, Long linkId) {
         return subscribeRepository.findByChatIdAndLinkId(chatId, linkId).isPresent();
     }

@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 @RequiredArgsConstructor
@@ -33,7 +32,15 @@ public class SqlLinkRepository implements LinkRepository {
 
     private final String DELETE_ALL = "DELETE FROM link";
 
-    private final String UPDATE_PAYLOAD_BY_ID = """
+    private final String FIND_BY_DOMAIN_KEYSET_PAGINATION = """
+        SELECT *
+        FROM link
+        WHERE id < ? AND domain = ?
+        ORDER BY id DESC
+        LIMIT ?
+        """;
+
+    private final String UDATE_ALL_PAYLOAD_LINK = """
         UPDATE link
         SET payload = ?::jsonb
         WHERE id = ?
@@ -42,6 +49,11 @@ public class SqlLinkRepository implements LinkRepository {
     @Override
     public List<Link> findByDomain(String domain) {
         return jdbcTemplate.query(FIND_BY_DOMAIN, linkRowMapper, domain);
+    }
+
+    @Override
+    public List<Link> findByDomain(String domain, long lastLinkId, long size) {
+        return jdbcTemplate.query(FIND_BY_DOMAIN_KEYSET_PAGINATION, linkRowMapper, lastLinkId, domain, size);
     }
 
     @Override
@@ -64,9 +76,11 @@ public class SqlLinkRepository implements LinkRepository {
     }
 
     @Override
-    @Transactional
-    public void updatePayloadById(Long id, String payload) {
-        jdbcTemplate.update(UPDATE_PAYLOAD_BY_ID, payload, id);
+    public void updateAllPayload(List<Link> links) {
+        jdbcTemplate.batchUpdate(UDATE_ALL_PAYLOAD_LINK, links, links.size(), (ps, link) -> {
+            ps.setString(1, link.getPayload());
+            ps.setLong(2, link.getId());
+        });
     }
 
     @Override

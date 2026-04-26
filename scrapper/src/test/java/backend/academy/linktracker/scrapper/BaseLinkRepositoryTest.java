@@ -5,7 +5,7 @@ import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 import backend.academy.linktracker.scrapper.entity.Link;
 import backend.academy.linktracker.scrapper.repository.LinkRepository;
-import backend.academy.linktracker.scrapper.service.ScrapperSchedulerService;
+import backend.academy.linktracker.scrapper.sheduler.ScrapperSchedulerService;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;

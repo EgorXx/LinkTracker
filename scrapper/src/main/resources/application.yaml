@@ -34,8 +34,11 @@ app:
   bot:
     baseApiUrl: http://localhost:8080
   scheduler:
+    enabled: true
     fixed-delay:
       in:
-        milliseconds: 30000
-  db:
-    access-type: ORM
+        milliseconds: 60_000
+  db.access-type: ORM
+  notify.type: http
+  package-size: 200
+  thread-count: 4

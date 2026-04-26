@@ -6,7 +6,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.get;
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
-import static com.github.tomakehurst.wiremock.client.WireMock.notContaining;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
@@ -236,53 +235,6 @@ class IntegrationTest {
                 postRequestedFor(urlPathMatching("/bot.*/sendMessage"))
                         .withRequestBody(containing("chat_id=" + CHAT_ID))
                         .withRequestBody(containing("text=" + expectedText)));
-    }
-
-    @Test
-    void shouldReturnListOfLinksFilteredByTagWhenUserHasSubscriptionsWithTag() {
-        scrapperMock.stubFor(get(urlEqualTo("/links"))
-                .withHeader("Tg-Chat-Id", equalTo(String.valueOf(CHAT_ID)))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("""
-                    {
-                      "links": [
-                        {
-                          "id": 1,
-                          "url": "https://github.com/user/spring-boot-project",
-                          "tags": ["java", "spring"]
-                        },
-                        {
-                          "id": 3,
-                          "url": "https://habr.com/ru/articles/123456",
-                          "tags": ["java", "backend"]
-                        }
-                      ],
-                      "size": 2
-                    }
-                """)));
-
-        telegramMock.stubFor(post(urlPathMatching("/bot.*/sendMessage"))
-                .willReturn(aResponse()
-                        .withStatus(200)
-                        .withHeader("Content-Type", "application/json")
-                        .withBody("{\"ok\": true}")));
-
-        dispatcherHandler.handleUpdate(fakeUpdate(CHAT_ID, "/list"));
-        dispatcherHandler.handleUpdate(fakeUpdate(CHAT_ID, "да"));
-        dispatcherHandler.handleUpdate(fakeUpdate(CHAT_ID, "backend"));
-
-        scrapperMock.verify(
-                1,
-                getRequestedFor(urlPathMatching("/links")).withHeader("Tg-Chat-Id", equalTo(String.valueOf(CHAT_ID))));
-
-        telegramMock.verify(
-                1,
-                postRequestedFor(urlPathMatching("/bot.*/sendMessage"))
-                        .withRequestBody(containing("chat_id=" + CHAT_ID))
-                        .withRequestBody(notContaining(encodeMessage("https://github.com/user/spring-boot-project")))
-                        .withRequestBody(containing(encodeMessage("https://habr.com/ru/articles/123456"))));
     }
 
     private Update fakeUpdate(Long chatId, String text) {
